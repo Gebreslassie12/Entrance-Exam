@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrance Exam - Physics 2017 E.C.</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#313244">
+  <style>
+    :root {
+      --bg: #1e1e2e;
+      --surface: #252538;
+      --accent: #89b4fa;
+      --text: #cdd6f4;
+      --text-muted: #a6adc8;
+      --correct: #a6e3a1;
+      --incorrect: #f38ba8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 15px; display: flex; flex-direction: column; align-items: center; }
+    header { width: 100%; max-width: 650px; text-align: center; margin-bottom: 20px; padding: 10px; background: var(--surface); border-radius: 8px; }
+    h1 { font-size: 1.4rem; color: var(--accent); margin-bottom: 4px; }
+    h2 { font-size: 0.9rem; color: var(--text-muted); }
+    
+    .container { width: 100%; max-width: 650px; }
+    
+    /* Paywall Screen Overlay */
+    #paywall { background: var(--surface); padding: 25px; border-radius: 12px; border: 2px solid var(--accent); text-align: center; margin-top: 40px; }
+    .paywall-title { font-size: 1.3rem; margin-bottom: 15px; color: var(--accent); }
+    .ussd-box { background: #11111b; padding: 12px; border-radius: 6px; font-family: monospace; font-size: 1.1rem; margin: 15px 0; color: #f9e2af; word-break: break-all; }
+    .pay-btn { display: inline-block; width: 100%; padding: 12px; margin-top: 10px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; text-decoration: none; text-align: center; font-size: 1rem; }
+    .btn-ussd { background-color: #fab387; color: #11111b; }
+    .btn-confirm { background-color: var(--accent); color: #11111b; }
+    
+    /* Quiz elements */
+    .hidden { display: none !important; }
+    .unit-heading { margin: 25px 0 10px 0; font-size: 1rem; color: #f9e2af; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #313244; padding-bottom: 4px; }
+    .q-card { background: var(--surface); padding: 16px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .q-text { font-size: 1rem; font-weight: 600; margin-bottom: 12px; line-height: 1.4; }
+    .opt-container { display: flex; flex-direction: column; gap: 8px; }
+    .opt-label { display: flex; align-items: center; background: #181825; padding: 10px; border-radius: 6px; cursor: pointer; transition: background 0.2s; border: 1px solid transparent; }
+    .opt-label:hover { background: #313244; }
+    input[type="radio"] { margin-right: 12px; transform: scale(1.1); accent-color: var(--accent); }
+    
+    /* Action & Results panel */
+    .action-panel { margin: 20px 0 40px 0; }
+    .submit-btn { width: 100%; padding: 14px; border-radius: 8px; border: none; background: var(--accent); color: #11111b; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+    .results-card { background: #313244; padding: 20px; border-radius: 8px; margin-top: 20px; }
+    .results-title { color: var(--accent); margin-bottom: 10px; font-size: 1.2rem; }
+    
+    /* Correction Styles */
+    .correct-choice { background-color: rgba(166, 227, 161, 0.15) !important; border: 1px solid var(--correct) !important; }
+    .incorrect-choice { background-color: rgba(243, 139, 168, 0.15) !important; border: 1px solid var(--incorrect) !important; }
+    .exp-box { margin-top: 10px; padding: 10px; background: #11111b; border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0; font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Entrance Exam Simulator</h1>
+    <h2>Grade 12 Physics National Exam (2017 E.C.)</h2>
+  </header>
+
+  <main class="container">
+    <div id="paywall">
+      <div class="paywall-title">🔑 Application Activation Required</div>
+      <p style="font-size:0.95rem; line-height:1.4; color: var(--text-muted);">
+        To view and attempt the 50 Comprehensive Exam Archive questions, please make a payment to support the developer.
+      </p>
+      
+      <div class="ussd-box">*806*0946911419*10#</div>
+      
+      <a href="tel:*806*0946911419*10%23" class="pay-btn btn-ussd">Dial USSD Activation</a>
+      <p style="margin: 10px 0; font-size: 0.85rem; color: var(--text-muted);">Or direct Transfer via Telebirr to: <b>0946911419</b></p>
+      
+      <button class="pay-btn btn-confirm" onclick="verifyActivation()">I Have Paid - Unlock Questions</button>
+    </div>
+
+    <div id="quiz-ui" class="hidden">
+      <form id="quiz-form" onsubmit="evaluateExam(event)">
+        <div id="questions-wrapper"></div>
+        <div class="action-panel">
+          <button type="submit" class="submit-btn">Submit and Finish Exam</button>
+        </div>
+      </form>
+      <div id="summary-view" class="results-card hidden"></div>
+    </div>
+  </main>
+
+  <script>
+    // Comprehensive 50-Question Data Matrix
+    const examDatabase = [
+      {
+        id: 1, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "Which of the following experimental errors can be effectively reduced by taking multiple repeated measurements and averaging them?",
+        opts: { A: "Systematic error", B: "Random error", C: "Zero adjustment error", D: "Instrumental scale error" },
+        ans: "B", exp: "Random errors fluctuate naturally in both directions. Taking repeated trials and averaging individual data points cancels out these random statistical fluctuations, whereas systematic structural errors require tool calibration."
+      },
+      {
+        id: 2, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "The components of vector A are given as Ax = 6 m and Ay = 8 m. What is the absolute magnitude of vector A?",
+        opts: { A: "10 m", B: "14 m", C: "2 m", D: "48 m" },
+        ans: "A", exp: "Calculated cleanly via Pythagoras theorem: |A| = √(6² + 8²) = √(36 + 64) = √100 = 10 m."
+      },
+      {
+        id: 3, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "The dot product (scalar product) of two non-zero vectors A and B results in exactly zero if the angle between the two vectors is:",
+        opts: { A: "0°", B: "45°", C: "90°", D: "180°" },
+        ans: "C", exp: "The dot product is physically defined as A · B = |A||B|cos(θ). Since cos(90°) = 0, the scalar product maps to zero when the vectors are perpendicular."
+      },
+      {
+        id: 4, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "What does the mathematical slope of a standard velocity-time (v-t) graph represent?",
+        opts: { A: "Total distance covered", B: "Net displacement", C: "Instantaneous speed", D: "Acceleration" },
+        ans: "D", exp: "Slope is geometrically defined as Δv / Δt, which corresponds to the foundational physical definition of acceleration."
+      },
+      {
+        id: 5, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "An object is dropped from rest from the top of a tall cliff. Ignoring air resistance, how far will the object fall during the first 3 seconds of its free fall?",
+        opts: { A: "15 m", B: "30 m", C: "45 m", D: "90 m" },
+        ans: "C", exp: "Using kinematics formula: d = ½gt² = ½(10 m/s²)(3 s)² = 5 × 9 = 45 meters."
+      },
+      {
+        id: 6, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "A car travels along a straight highway at a constant speed of 20 m/s for a distance d, and then travels the next distance d in the same direction at a constant speed of 30 m/s. What is the average speed for the entire trip?",
+        opts: { A: "24 m/s", B: "25 m/s", C: "26 m/s", D: "22 m/s" },
+        ans: "A", exp: "Average speed for equal distance intervals corresponds to the harmonic mean: v_avg = (2 · v₁ · v₂) / (v₁ + v₂) = (2 · 20 · 30) / (20 + 30) = 1200 / 50 = 24 m/s."
+      },
+      {
+        id: 7, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "A long-distance athlete leaves the ground at an angle of 37° above the horizontal surface with an initial velocity of 10 m/s. How far does he jump horizontally?",
+        opts: { A: "4.8 m", B: "6.0 m", C: "9.6 m", D: "12.0 m" },
+        ans: "C", exp: "Horizontal range R = (v² · sin(2θ)) / g = (v² · 2sinθcosθ) / g. Given sin(37°) = 0.6 and cos(37°) = 0.8, R = (100 · 2 · 0.6 · 0.8) / 10 = 10 · 0.96 = 9.6 m."
+      },
+      {
+        id: 8, unit: "UNIT 1: VECTOR QUANTITIES & KINEMATICS",
+        q: "Two projectiles are fired from ground level at identical speeds but at different launch angles. One is fired at 30° and the other at 60°. Which projectile will hit the ground first?",
+        opts: { A: "The one fired at 60°", B: "The one fired at 30°", C: "Both hit at the exact same time", D: "It depends entirely on their mass parameters" },
+        ans: "B", exp: "Total flight time t = (2v · sinθ) / g. The smaller trajectory angle (30°) yields a lower vertical velocity component (sin(30°) = 0.5 vs sin(60°) = 0.866), meaning it returns to the ground quicker."
+      },
+      {
+        id: 9, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "An object of mass 5 kg sits on a rough horizontal surface. If a uniform horizontal force of 30 N is required to keep the block moving at a constant velocity, what is the coefficient of kinetic friction (μ_k)?",
+        opts: { A: "0.3", B: "0.5", C: "0.6", D: "0.75" },
+        ans: "C", exp: "At constant velocity, net force is zero; pulling force balances friction exactly: F = f_k = μ_k · m · g => 30 = μ_k(5)(10) => μ_k = 30 / 50 = 0.6."
+      },
+      {
+        id: 10, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "A force applied to a simple machine in order to execute input mechanical work is defined as the:",
+        opts: { A: "Friction", B: "Load", C: "Effort", D: "Mechanical Advantage" },
+        ans: "C", exp: "By mechanical terminology, the force input injected by an operator or external driver into a device is named the effort force."
+      },
+      {
+        id: 11, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "A simple machine has a Velocity Ratio (VR) of 4 and a Mechanical Advantage (MA) of 3. What is its structural percentage efficiency?",
+        opts: { A: "12%", B: "50%", C: "75%", D: "100%" },
+        ans: "C", exp: "Efficiency η = (MA / VR) × 100% = (3 / 4) × 100% = 75%."
+      },
+      {
+        id: 12, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "An object of weight W is pulled up an inclined plane of height h and length L at a constant speed. In an ideal frictionless framework, the Mechanical Advantage is equal to:",
+        opts: { A: "h / L", B: "L / h", C: "W · h", D: "W / L" },
+        ans: "B", exp: "For an ideal machine, efficiency is 100%, meaning MA = VR. Velocity Ratio is defined as distance of effort over distance of load = L / h."
+      },
+      {
+        id: 13, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "A driver of a 1500 kg vehicle traveling at 30 m/s applies the brakes, slowing down uniformly to 10 m/s. Calculate the net total work done on the vehicle.",
+        opts: { A: "-300 kJ", B: "-600 kJ", C: "-750 kJ", D: "-150 kJ" },
+        ans: "B", exp: "By the Work-Energy Theorem: W = ΔKE = ½m(v_f² - v_i²) = ½(1500)(10² - 30²) = 750(100 - 900) = 750(-800) = -600,000 J = -600 kJ."
+      },
+      {
+        id: 14, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "A spring with a spring constant of k = 500 N/m is compressed by a distance of 0.2 m. How much elastic potential energy is stored inside the spring system?",
+        opts: { A: "10 J", B: "20 J", C: "50 J", D: "100 J" },
+        ans: "A", exp: "PE_elastic = ½kx² = ½(500 N/m)(0.2 m)² = 250 × 0.04 = 10 Joules."
+      },
+      {
+        id: 15, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "The total work executed by a conservative force field system depends exclusively on:",
+        opts: { A: "The structural geometric path taken during motion", B: "The initial and final boundary positions only", C: "The exact runtime duration to execute the process", D: "The instantaneous velocity profiles across checkpoints" },
+        ans: "B", exp: "Conservative force fields (like gravity, electrostatic, or ideal springs) are strictly path-independent; total net work depends solely on the initial and final position boundaries."
+      },
+      {
+        id: 16, unit: "UNIT 2: DYNAMICS, EQUILIBRIUM & SIMPLE MACHINES",
+        q: "A solid tennis ball collides with a concrete wall and bounces back with an identical velocity magnitude in the exact opposite direction. Which statement is completely accurate?",
+        opts: { A: "Kinetic energy is lost, but linear momentum is conserved perfectly.", B: "Linear momentum changes direction, meaning its velocity vector experienced a net impulse.", C: "The net impulse vector delivered to the ball by the wall is exactly zero.", D: "Total mechanical energy is completely destroyed during impact." },
+        ans: "B", exp: "Since velocity changes sign (+v to -v), the change in momentum is Δp = -mv - mv = -2mv. A non-zero momentum vector shift directly proves a net impulse was delivered by the wall."
+      },
+      {
+        id: 17, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "A particle moves in a circular track of radius 2 m with a constant centripetal acceleration of 32 m/s². What is the angular speed (ω) of the particle?",
+        opts: { A: "2 rad/s", B: "4 rad/s", C: "8 rad/s", D: "16 rad/s" },
+        ans: "B", exp: "Centripetal acceleration formula is a_c = ω² · r => 32 = ω² · 2 => ω² = 16 => ω = 4 rad/s."
+      },
+      {
+        id: 18, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "The wheel of a bicycle accelerates uniformly from an initial angular velocity of 6 rad/s to a final value of 14 rad/s within a time window of 2 seconds. What is its angular acceleration (α)?",
+        opts: { A: "2 rad/s²", B: "4 rad/s²", C: "8 rad/s²", D: "10 rad/s²" },
+        ans: "B", exp: "Angular acceleration α = (ω_f - ω_i) / t = (14 - 6) / 2 = 8 / 2 = 4 rad/s²."
+      },
+      {
+        id: 19, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "If the acceleration due to gravity on the surface of the Earth is g, what will be the value of gravitational acceleration at an altitude of two Earth radii (2R_E) above the surface?",
+        opts: { A: "g / 2", B: "g / 3", C: "g / 4", D: "g / 9" },
+        ans: "D", exp: "Total orbital distance from Earth's center is r = R_E + 2R_E = 3R_E. Since g follows the inverse-square law (g ∝ 1/r²), the new acceleration maps to g' = g / 3² = g / 9."
+      },
+      {
+        id: 20, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "A 100 kg satellite orbits the Earth at a fixed stable height. If a second satellite of mass 200 kg is launched into the exact same orbital radius, its orbital speed profile will be:",
+        opts: { A: "Double the speed of the first satellite", B: "Half the speed of the first satellite", C: "Exactly equal to the speed of the first satellite", D: "Four times greater than the first satellite" },
+        ans: "C", exp: "Orbital velocity is calculated as v = √(G·M_E / r). This physical formulation depends solely on the central planet mass and radius, and is completely independent of the orbiting satellite's mass."
+      },
+      {
+        id: 21, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "A planet tracks an explicit elliptical orbit around a central star. As the planet gets closer to the star at its perihelion coordinates, what occurs to its linear velocity and net angular momentum?",
+        opts: { A: "Velocity decreases, angular momentum scales upward.", B: "Velocity increases, angular momentum remains constant.", C: "Both linear speed and angular momentum scale upward concurrently.", D: "Both linear speed and angular momentum remain strictly constant." },
+        ans: "B", exp: "By Kepler's second law, net external torque is zero, so angular momentum is strictly conserved. Since radius decreases at perihelion, linear velocity must jump upward to maintain L = mvr."
+      },
+      {
+        id: 22, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "A uniform net torque of 20 N·m is applied to a flywheel whose rotational moment of inertia maps to 5 kg·m². Calculate the resulting angular acceleration.",
+        opts: { A: "2 rad/s²", B: "4 rad/s²", C: "0.25 rad/s²", D: "100 rad/s²" },
+        ans: "B", exp: "Applying Newton's second law for rotation: τ = I · α => 20 = 5 · α => α = 4 rad/s²."
+      },
+      {
+        id: 23, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "An object navigating a perfect circular orbit path at a constant tangential speed contains a centripetal acceleration vector directed:",
+        opts: { A: "Tangent to the circular boundary circumference", B: "Radially outward away from the circle center", C: "Directly inward toward the center of the orbit loop", D: "Downward matching local grid gravity forces" },
+        ans: "C", exp: "The definition of centripetal acceleration is center-seeking; its vector points perpendicular to velocity, directed inward toward the rotational axis center."
+      },
+      {
+        id: 24, unit: "UNIT 3: ROTATIONAL & CIRCULAR MOTION",
+        q: "What is the angular momentum of a thin uniform rod of mass 2 kg and length 1 m spinning at an angular velocity of 12 rad/s about a central perpendicular axis? (Take I = (1/12)ML²)",
+        opts: { A: "2 kg·m²/s", B: "4 kg·m²/s", C: "1 kg·m²/s", D: "24 kg·m²/s" },
+        ans: "A", exp: "Rotational inertia I = (1/12)(2)(1²) = 1/6 kg·m². Angular momentum L = I · ω = (1/6) × 12 = 2 kg·m²/s."
+      },
+      {
+        id: 25, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "The absolute volumetric flow rate of an ideal incompressible fluid traveling along a enclosed pipeline system is defined as:",
+        opts: { A: "Mass passing a checkpoint multiplied by elapsed time", B: "The total volume of fluid crossing an cross section per unit time", C: "The matrix product of fluid density and pipe circumference", D: "The average linear velocity split by cross-sectional area" },
+        ans: "B", exp: "Flow rate Q represents volume parsing a surface per unit time window: Q = V / t = A · v."
+      },
+      {
+        id: 26, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "According to Archimedes' foundational principle, the net upward buoyant force acting on an object submerged inside a fluid equals the:",
+        opts: { A: "True weight of the object measured in open air", B: "Apparent weight of the object inside the liquid column", C: "Weight of the specific fluid volume displaced by the body", D: "Surface dimensions of the container enclosure walls" },
+        ans: "C", exp: "Archimedes' law specifies that any object fully or partially immersed experiences an upward buoyant lift exactly equal to the weight of the fluid that the body pushes aside."
+      },
+      {
+        id: 27, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "Which of the following physical anomalies explains why water exhibits its maximum density behavior at exactly 4°C?",
+        opts: { A: "Standard linear thermodynamic expansion formulas", B: "The anomalous structural expansion of water caused by hydrogen bond lattice networks", C: "High-speed vaporization currents pacing surface levels", D: "High structural viscosity coefficients balancing pressure" },
+        ans: "B", exp: "Between 0°C and 4°C, water contracts upon heating because open crystal ice lattices collapse into a tighter fluid structure, creating peak density at 4°C."
+      },
+      {
+        id: 28, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "A hydraulic lift contains a small input piston of area 4 cm² and a large output piston of area 200 cm². If an input force of 50 N strikes the small piston, calculate the output lifting force.",
+        opts: { A: "1000 N", B: "2500 N", C: "5000 N", D: "200 N" },
+        ans: "B", exp: "By Pascal's Principle: F₁/A₁ = F₂/A₂ => 50 / 4 = F₂ / 200 => F₂ = 12.5 × 200 = 2500 N."
+      },
+      {
+        id: 29, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "When a heavy mass payload is suspended from a engineering steel structural wire, the wire stretches slightly. The direct ratio of tensile stress over resulting tensile strain is called:",
+        opts: { A: "Bulk Modulus", B: "Shear Modulus", C: "Young's Modulus", D: "Poisson's Ratio" },
+        ans: "C", exp: "Young's Modulus measures linear elasticity of a material, defined as tensile stress divided by tensile strain."
+      },
+      {
+        id: 30, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "An ideal fluid travels through a horizontal pipe network whose diameter narrows. According to Bernoulli's Equation, as the fluid moves from the wider pipe section into the constriction:",
+        opts: { A: "Tangential velocity increases and local fluid pressure scales upward.", B: "Tangential velocity decreases and local fluid pressure drops downward.", C: "Tangential velocity increases and local fluid pressure drops downward.", D: "Tangential velocity decreases and local fluid pressure scales upward." },
+        ans: "C", exp: "By the continuity equation, a constriction triggers high velocity. By Bernoulli's relationship, high kinetic speed forces a corresponding drop in static pressure."
+      },
+      {
+        id: 31, unit: "UNIT 4: FLUID MECHANICS & PROPERTIES OF MATTER",
+        q: "The intrinsic property of a fluid that determines its internal resistance to structural flow or layers sliding past one another is called:",
+        opts: { A: "Surface tension", B: "Capillarity", C: "Viscosity", D: "Buoyancy" },
+        ans: "C", exp: "Viscosity serves as internal fluid friction, dictating the fluid's thickness and resistance to shear stresses."
+      },
+      {
+        id: 32, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "If a thermodynamic system transitions such that its internal energy scales up by 400 J while executing 200 J of work on its external surroundings, what is the net heat energy absorbed?",
+        opts: { A: "+200 J", B: "-200 J", C: "+600 J", D: "-600 J" },
+        ans: "C", exp: "First Law of Thermodynamics: Q = ΔU + W. Given ΔU = +400 J and W = +200 J, Q = 400 + 200 = +600 J."
+      },
+      {
+        id: 33, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "A trapped quantity of gas sits at an initial temperature of 27°C and a volume V. If pressure is kept strictly constant, what target temperature is required to triple the volume to 3V?",
+        opts: { A: "81°C", B: "627°C", C: "900°C", D: "546°C" },
+        ans: "B", exp: "By Charles's Law: V₁/T₁ = V₂/T₂. Convert to Kelvin first: T₁ = 27 + 273 = 300 K. => V / 300 = 3V / T₂ => T₂ = 900 K. Convert back to Celsius: 900 - 273 = 627°C."
+      },
+      {
+        id: 34, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "The instantaneous thermodynamic phase jump of a substance from solid crystal status directly into gaseous form without hitting any liquid midpoint is called:",
+        opts: { A: "Fusion", B: "Vaporization", C: "Sublimation", D: "Condensation" },
+        ans: "C", exp: "Sublimation defines the phase alteration directly from solid to gas phase (seen in substances like dry ice)."
+      },
+      {
+        id: 35, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "Which of the following descriptions acts as a valid, direct statement of the Second Law of Thermodynamics?",
+        opts: { A: "Energy cannot be created or destroyed, only transformed in type.", B: "The net entropy of any isolated system always increases over time in spontaneous processes.", C: "Absolute zero thermal status can be fully locked via a finite set of cooling phases.", D: "Net heat input always equals the total change in kinetic work profile." },
+        ans: "B", exp: "The second law sets natural process directions via entropy, dictating that closed systems spontaneously degrade toward higher thermodynamic disorder."
+      },
+      {
+        id: 36, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "A hot cup of coffee is left exposed inside a cool indoor room. What happens over time to its thermal energy store and molecular speed metrics?",
+        opts: { A: "Thermal energy rises, and molecular speed increases.", B: "Thermal energy decreases, and molecules slow down in speed.", C: "Thermal energy decreases, and molecular speed metrics increase.", D: "Thermal energy stabilizes constant, but molecular speed completely halts." },
+        ans: "B", exp: "Heat dissipates from high to low temperature regions. As thermal energy leaves, internal temperature drops, causing a decrease in average molecular kinetic energy."
+      },
+      {
+        id: 37, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "An ideal heat engine absorbs 2000 J of thermal energy from a high-temp reservoir and dumps 1200 J into a cold exhaust sink. What is its thermal efficiency rating?",
+        opts: { A: "40%", B: "60%", C: "20%", D: "80%" },
+        ans: "A", exp: "Useful Work W = Q_H - Q_C = 2000 - 1200 = 800 J. Efficiency η = W / Q_H = 800 / 2000 = 0.40 = 40%."
+      },
+      {
+        id: 38, unit: "UNIT 5: THERMODYNAMICS & HEAT",
+        q: "The specific methodology of heat transfer that relies on the macroscopic mass movement of fluid currents from hot to cold boundary tracks is called:",
+        opts: { A: "Conduction", B: "Convection", C: "Radiation", D: "Insulation" },
+        ans: "B", exp: "Convection involves heat energy transport via the actual bulk physical motion of heated fluid masses (like hot air currents rising)."
+      },
+      {
+        id: 39, unit: "UNIT 6: OSCILLATIONS, WAVES & OPTICS",
+        q: "What strict mechanical parameter must be satisfied for a wave oscillation to be formally labeled Simple Harmonic Motion (SHM)?",
+        opts: { A: "The acceleration vector must be directly proportional to linear velocity.", B: "Instantaneous velocity must map inversely to structural tracking distance.", C: "The restoring acceleration vector must be directly proportional and opposite in vector direction to displacement.", D: "The oscillation period must amplify exponentially over runtime iterations." },
+        ans: "C", exp: "SHM requires a restoring condition matching a = -ω²x. Acceleration tracks displacement in scale but points directly opposite toward the equilibrium node."
+      },
+      {
+        id: 40, unit: "UNIT 6: OSCILLATIONS, WAVES & OPTICS",
+        q: "A sound wave tracking down a localized air column at 340 m/s contains a structural wavelength of 1.7 m. What is the frequency (f) of this sound signature?",
+        opts: { A: "200 Hz", B: "578 Hz", C: "0.005 Hz", D: "170 Hz" },
+        ans: "A", exp: "Applying the wave velocity equation: v = f · λ => 340 = f · 1.7 => f = 340 / 1.7 = 200 Hz."
+      },
+      {
+        id: 41, unit: "UNIT 6: OSCILLATIONS, WAVES & OPTICS",
+        q: "The total mechanical energy tracked by an ideal particle performing simple harmonic motion scales proportionally with the:",
+        opts: { A: "Square root of its operational tracking frequency", B: "Direct linear distance value of its displacement boundary", C: "Square of its peak oscillation wave amplitude (A²)", D: "Full time period of the tracking loop inversely" },
+        ans: "C", exp: "Total mechanical energy inside an SHM framework maps to E = ½kA². Energy scale varies exclusively with the square of the maximum amplitude."
+      },
+      {
+        id: 42, unit: "UNIT 6: OSCILLATIONS,WAVES & OPTICS",
+        q: "When an acoustic source shifts rapidly away from a stationary tracking observer, the listener registers a drop in pitch. This shift is named the:",
+        opts: { A: "Photoelectric Effect", B: "Doppler Effect", C: "Huygens Principle", D: "Snell's Law" },
+        ans: "B", exp: "The Doppler Effect tracks frequency variations registered by an observer due to relative speed motion gaps separating source and observer."
+      },
+      {
+        id: 43, unit: "UNIT 6: OSCILLATIONS, WAVES & OPTICS",
+        q: "A beam of light shifts from air (n = 1.0) directly into a solid glass brick of refractive index n = 1.5. If light speed in air is 3 × 10⁸ m/s, what is its velocity inside the glass?",
+        opts: { A: "2 × 10⁸ m/s", B: "4.5 × 10⁸ m/s", C: "1.5 × 10⁸ m/s", D: "3 × 10⁸ m/s" },
+        ans: "A", exp: "Refractive index formula is n = c / v => 1.5 = (3 × 10⁸) / v => v = (3 × 10⁸) / 1.5 = 2 × 10⁸ m/s."
+      },
+      {
+        id: 44, unit: "UNIT 6: OSCILLATIONS, WAVES & OPTICS",
+        q: "Two distinct light source paths are officially declared to be coherent if they show:",
+        opts: { A: "Equal wave amplitudes derived from split variable sources", B: "Identical wave frequencies and a steady, constant phase relationship over runtime", C: "Shifted tracking wavelengths traversing shared pathway grids", D: "Intermittent phase changes fluctuating every millisecond" },
+        ans: "B", exp: "Wave coherence demands an identical frequency and a non-shifting, time-independent phase difference matrix to establish stable interference bands."
+      },
+      {
+        id: 45, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "The foundational law that directly governs Kirchhoff's Junction Rule (Current Law) states that:",
+        opts: { A: "Total electrical voltage inside any circuit loop must resolve to zero", B: "Net electrical charge is perfectly conserved at any circuit node junction", C: "Total mass current tracks create voltage spike fields", D: "Circuit resistance drops systematically as active current scales higher" },
+        ans: "B", exp: "Kirchhoff's current law is an expression of the law of conservation of electric charge: charge entering a junction must exactly equal charge exiting."
+      },
+      {
+        id: 46, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "Two identical electric point charges separated by a spatial distance r trigger an electrostatic force F. If the distance separating them is doubled to 2r, the new force scales to:",
+        opts: { A: "2F", B: "F / 2", C: "F / 4", D: "F / 16" },
+        ans: "C", exp: "By Coulomb's Law, electrostatic force follows an inverse-square law (F ∝ 1/r²). Scaling distance by 2 drops the force to 1/2² = 1/4 of its initial value."
+      },
+      {
+        id: 47, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "Two resistors measuring 3 Ω and 6 Ω are wired into a circuit using a parallel alignment. What is their net combined equivalent resistance?",
+        opts: { A: "2 Ω", B: "4.5 Ω", C: "9 Ω", D: "1.5 Ω" },
+        ans: "A", exp: "For parallel configurations: 1/R_eq = 1/R₁ + 1/R₂ = 1/3 + 1/6 = 3/6 = 1/2 => R_eq = 2 Ω."
+      },
+      {
+        id: 48, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "A long, straight copper wire conducts a stable DC current of 5.0 A. What geometric pattern does the resulting magnetic field track around the conductor?",
+        opts: { A: "Straight linear fields running parallel alongside the current vector", B: "Concentric circular loop paths centered symmetrically around the wire axis", C: "Radial field trajectories bursting straight out from the wire core center", D: "Complex elliptical grids fading out entirely within a few millimeters" },
+        ans: "B", exp: "By Ampere's Law and the Right-Hand Rule, current running down a straight line constructs circular magnetic lines wrapping around the conductor axis."
+      },
+      {
+        id: 49, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "What physical structural shift occurs when an intrinsic pure silicon semiconductor is doped with a group III tri-valent chemical element?",
+        opts: { A: "It turns into an N-type semiconductor carrying extra free conduction electrons.", B: "It transforms into a P-type semiconductor carrying extra positive hole vacancies.", C: "It loses all structural electrical conductivity parameters completely.", D: "It hits an absolute zero thermal equilibrium balance instantly." },
+        ans: "B", exp: "Group III elements contain 3 valence electrons. Inserting them into a silicon lattice generates localized electron deficiencies, forming positive 'holes' that classify it as a P-type semiconductor."
+      },
+      {
+        id: 50, unit: "UNIT 7: ELECTRICITY & ELECTROMAGNETISM",
+        q: "A compact medical micro-device draws a continuous current of 25 mA (0.025 A) for a total runtime of 2 hours. Calculate the net electrical charge delivered.",
+        opts: { A: "50 C", B: "180 C", C: "540 C", D: "180,000 C" },
+        ans: "B", exp: "Charge Q = I · t. Convert runtime hours to standard seconds: 2 hours = 2 × 3600 s = 7200 seconds. Therefore, Q = 0.025 A × 7200 s = 180 Coulombs."
+      }
+    ];
+
+    // Check App Activation Status
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('exam_activated') === 'true') {
+        renderQuizInterface();
+      }
+    });
+
+    function verifyActivation() {
+      // Sets validation flag to unlock UI locally
+      localStorage.setItem('exam_activated', 'true');
+      renderQuizInterface();
+    }
+
+    function renderQuizInterface() {
+      document.getElementById('paywall').classList.add('hidden');
+      document.getElementById('quiz-ui').classList.remove('hidden');
+      
+      const wrapper = document.getElementById('questions-wrapper');
+      let currentUnit = "";
+
+      examDatabase.forEach((item, index) => {
+        if (item.unit !== currentUnit) {
+          currentUnit = item.unit;
+          const unitHeader = document.createElement('div');
+          unitHeader.className = 'unit-heading';
+          unitHeader.innerText = currentUnit;
+          wrapper.appendChild(unitHeader);
+        }
+
+        const card = document.createElement('div');
+        card.className = 'q-card';
+        card.id = `qcard-${item.id}`;
+        
+        let optionsHTML = '';
+        for (let key in item.opts) {
+          optionsHTML += `
+            <label class="opt-label" id="label-${item.id}-${key}">
+              <input type="radio" name="question-${item.id}" value="${key}" required>
+              <span><b>${key})</b> ${item.opts[key]}</span>
+            </label>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="q-text">Q${index + 1}. ${item.q}</div>
+          <div class="opt-container">${optionsHTML}</div>
+          <div id="exp-${item.id}" class="exp-box hidden"></div>
+        `;
+        wrapper.appendChild(card);
+      });
+    }
+
+    function evaluateExam(event) {
+      event.preventDefault();
+      const formElement = document.getElementById('quiz-form');
+      const formData = new FormData(formElement);
+      let correctCount = 0;
+
+      examDatabase.forEach((item) => {
+        const userChoice = formData.get(`question-${item.id}`);
+        const expBox = document.getElementById(`exp-${item.id}`);
+        
+        // Expose explanation markup
+        expBox.innerHTML = `<b>Correct Answer: ${item.ans}</b><br>${item.exp}`;
+        expBox.classList.remove('hidden');
+
+        // Designate UI highlight elements
+        const correctLabel = document.getElementById(`label-${item.id}-${item.ans}`);
+        if (correctLabel) correctLabel.classList.add('correct-choice');
+
+        if (userChoice === item.ans) {
+          correctCount++;
+        } else if (userChoice) {
+          const incorrectLabel = document.getElementById(`label-${item.id}-${userChoice}`);
+          if (incorrectLabel) incorrectLabel.classList.add('incorrect-choice');
+        }
+        
+        // Disable choices after submission
+        const radios = document.getElementsByName(`question-${item.id}`);
+        radios.forEach(radio => radio.disabled = true);
+      });
+
+      // Display Final Grade Score Matrix
+      const summaryBox = document.getElementById('summary-view');
+      summaryBox.innerHTML = `
+        <div class="results-title">📊 Assessment Scorecard</div>
+        <p>You answered <b>${correctCount}</b> out of <b>${examDatabase.length}</b> questions correctly.</p>
+        <p>Final Score: <b>${((correctCount / examDatabase.length) * 100).toFixed(1)}%</b></p>
+        <button class="submit-btn" style="margin-top:15px; background:#fab387;" onclick="window.location.reload()">Reset & Retake Exam</button>
+      `;
+      summaryBox.classList.remove('hidden');
+      window.scrollTo({ top: summaryBox.offsetTop, behavior: 'smooth' });
+    }
+
+    // Register PWA Service Worker for offline execution
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
